@@ -592,10 +592,15 @@ function initCustomDropdowns() {
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'custom-select-trigger';
+        trigger.id = (select.id || 'select') + '-custom-trigger';
+        const label = select.parentElement?.querySelector('label');
+        if (label) { label.htmlFor = trigger.id; trigger.setAttribute('aria-label', label.textContent.trim()); }
         trigger.setAttribute('aria-haspopup', 'listbox');
         trigger.setAttribute('aria-expanded', 'false');
         const menu = document.createElement('div');
         menu.className = 'custom-select-menu';
+        menu.id = trigger.id + '-options';
+        trigger.setAttribute('aria-controls', menu.id);
         menu.setAttribute('role', 'listbox');
         menu.hidden = true;
         select.parentNode.insertBefore(wrapper, select);
@@ -629,6 +634,10 @@ function initCustomDropdowns() {
                 menu.appendChild(item);
             });
         };
+        trigger.addEventListener('keydown', event => {
+            if (event.key === 'Escape') close();
+            if (event.key === 'ArrowDown' && menu.hidden) { event.preventDefault(); trigger.click(); }
+        });
         trigger.addEventListener('click', () => {
             const open = menu.hidden;
             document.querySelectorAll('.custom-select-menu').forEach(other => { other.hidden = true; });
