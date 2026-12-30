@@ -8,6 +8,9 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <!-- Canvas Confetti -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="theme-color" content="#0a0c10">
+    <meta name="description" content="Create refined AI image prompts for leading image-generation models with NoxaPrompt.">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -33,6 +36,8 @@
             <a href="#advanced">Advanced Tools</a>
             <a href="#battle">Prompt Battle</a>
             <a href="#history">Vault</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
         </div>
     </nav>
 
@@ -52,13 +57,19 @@
 
             <div class="controls-grid slide-up-anim" style="animation-delay: 0.2s;">
                 <div class="input-group">
-                    <label>Generator Mode</label>
+                    <label for="ai-model">AI Model</label>
+                    <select id="ai-model" class="animated-select">
+                        <option value="universal">Universal (Any Model)</option><option value="midjourney">Midjourney</option><option value="flux">FLUX</option><option value="stable-diffusion">Stable Diffusion</option><option value="dall-e">DALL·E</option><option value="ideogram">Ideogram</option><option value="adobe-firefly">Adobe Firefly</option><option value="leonardo">Leonardo AI</option><option value="playground">Playground</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label for="gen-mode">Generator Mode</label>
                     <select id="gen-mode" class="animated-select">
                         <option value="standard">Standard</option>
                         <option value="character">Character Design</option>
                         <option value="wallpaper">Cinematic Wallpaper</option>
                         <option value="minecraft">Minecraft Build</option>
-                        <option value="pokemon">Creature / Fakemon</option>
+                        <option value="pokemon">Creature / Fakemon</option><option value="product">Product Photography</option><option value="architecture">Architecture / Interior</option><option value="logo">Logo / Brand Identity</option><option value="portrait">Portrait Photography</option><option value="landscape">Landscape / Environment</option><option value="food">Food Photography</option><option value="game-art">Game Concept Art</option>
                     </select>
                 </div>
                 <div class="input-group">
@@ -73,7 +84,7 @@
                         <option value="Dark Fantasy">Dark Fantasy</option>
                         <option value="Origami">Origami Paper Art</option>
                         <option value="Vaporwave">Vaporwave</option>
-                        <option value="Steampunk">Steampunk</option>
+                        <option value="Steampunk">Steampunk</option><option value="Minimalist">Minimalist</option><option value="Watercolor">Watercolor</option><option value="Oil Painting">Oil Painting</option><option value="Surrealism">Surrealism</option><option value="Low Poly">Low Poly</option><option value="Ukiyo-e">Ukiyo-e</option><option value="Graphic Design">Graphic Design</option><option value="Isometric">Isometric</option><option value="Comic Book">Comic Book</option><option value="Vintage Film">Vintage Film</option>
                     </select>
                 </div>
                 <div class="input-group">
@@ -85,7 +96,7 @@
                         <option value="Studio Lighting">Studio Setup</option>
                         <option value="Bioluminescence">Bioluminescence</option>
                         <option value="Volumetric Rays">Volumetric God Rays</option>
-                        <option value="Harsh Shadows">Harsh Shadows / Chiaroscuro</option>
+                        <option value="Harsh Shadows">Harsh Shadows / Chiaroscuro</option><option value="Soft Diffused Light">Soft Diffused Light</option><option value="Rim Lighting">Rim Lighting</option><option value="Rembrandt Lighting">Rembrandt Lighting</option><option value="Overcast Daylight">Overcast Daylight</option><option value="Moonlight">Moonlight</option><option value="Candlelight">Candlelight</option><option value="High-Key Lighting">High-Key Lighting</option><option value="Low-Key Lighting">Low-Key Lighting</option>
                     </select>
                 </div>
                 <div class="input-group">
@@ -95,14 +106,15 @@
                         <option value="4k, ultra detailed">4K Ultra Detailed</option>
                         <option value="1080p, detailed">Standard 1080p</option>
                         <option value="Unreal Engine 5 render, ray tracing">UE5 Ray Traced</option>
-                        <option value="Octane render, insanely detailed">Octane Render</option>
+                        <option value="Octane render, insanely detailed">Octane Render</option><option value="photographic detail, natural texture">Photographic Detail</option><option value="highly stylized, crisp details">Stylized High Detail</option><option value="clean composition, refined details">Clean & Refined</option><option value="editorial quality, premium art direction">Editorial Quality</option><option value="cinematic composition, professional color grading">Cinematic Grade</option>
                     </select>
                 </div>
             </div>
 
             <div class="slider-group slide-up-anim" style="animation-delay: 0.3s;">
-                <label>Prompt Length / Complexity: <span id="complexity-val">Medium</span></label>
-                <input type="range" id="complexity" min="1" max="3" value="2" class="custom-slider">
+                <label for="complexity">Prompt Length: <span id="complexity-val">Balanced</span></label>
+                <input type="range" id="complexity" min="1" max="8" value="4" step="1" class="custom-slider">
+                <div class="range-labels"><span>Micro</span><span>Short</span><span>Balanced</span><span>Detailed</span><span>Maximum</span></div>
             </div>
 
             <div class="toggles slide-up-anim" style="animation-delay: 0.4s;">
@@ -141,15 +153,19 @@
             </div>
         </section>
 
-        <!-- Advanced Tools -->
+        <!-- AI Model Presets -->
         <section id="advanced" class="glass-card section-hidden">
-            <h2><i class="ph ph-wrench"></i> Advanced Generators</h2>
-            <div class="tools-grid">
-                <button class="tool-btn btn-anim" onclick="quickGen('Name')"><i class="ph ph-user-circle"></i> AI Name Gen</button>
-                <button class="tool-btn btn-anim" onclick="quickGen('Character')"><i class="ph ph-user-focus"></i> Character Gen</button>
-                <button class="tool-btn btn-anim" onclick="quickGen('Wallpaper')"><i class="ph ph-desktop"></i> Wallpaper Gen</button>
-                <button class="tool-btn btn-anim" onclick="quickGen('Minecraft')"><i class="ph ph-cube"></i> Minecraft Build</button>
-                <button class="tool-btn btn-anim" onclick="quickGen('Pokemon')"><i class="ph ph-cat"></i> Creature Gen</button>
+            <h2><i class="ph ph-cpu"></i> AI Model Presets</h2>
+            <p class="section-description">Choose a target image model to tailor prompt formatting. These presets create text prompts and do not call paid image-generation APIs.</p>
+            <div class="tools-grid model-grid">
+                <button class="tool-btn model-btn btn-anim" data-model="midjourney"><i class="ph ph-sparkle"></i><span>Midjourney</span><small>Art direction and composition</small></button>
+                <button class="tool-btn model-btn btn-anim" data-model="flux"><i class="ph ph-lightning"></i><span>FLUX</span><small>Natural language and visual detail</small></button>
+                <button class="tool-btn model-btn btn-anim" data-model="stable-diffusion"><i class="ph ph-sliders-horizontal"></i><span>Stable Diffusion</span><small>Structured visual descriptors</small></button>
+                <button class="tool-btn model-btn btn-anim" data-model="dall-e"><i class="ph ph-image"></i><span>DALL·E</span><small>Clear descriptive instructions</small></button>
+                <button class="tool-btn model-btn btn-anim" data-model="ideogram"><i class="ph ph-text-aa"></i><span>Ideogram</span><small>Typography and layout direction</small></button>
+                <button class="tool-btn model-btn btn-anim" data-model="adobe-firefly"><i class="ph ph-palette"></i><span>Adobe Firefly</span><small>Polished commercial art direction</small></button>
+                <button class="tool-btn model-btn btn-anim" data-model="leonardo"><i class="ph ph-game-controller"></i><span>Leonardo AI</span><small>Concept art and game assets</small></button>
+                <button class="tool-btn model-btn btn-anim" data-model="playground"><i class="ph ph-shapes"></i><span>Playground</span><small>Graphic and editorial styles</small></button>
             </div>
         </section>
 
@@ -167,7 +183,7 @@
                 <div class="battle-card" id="card-b">
                     <h4>Variation B</h4>
                     <p id="prompt-b" class="battle-text prompt-text">...</p>
-                    <button class="vote-btn glow-btn secondary-btn btn-anim mt-2" onclick="voteBattle('B')">Vote B</button>
+                    <button class="vote-btn glow-btn primary-btn btn-anim mt-2" onclick="voteBattle('B')">Vote B</button>
                 </div>
             </div>
         </section>
@@ -183,6 +199,10 @@
             <div id="fav-list" class="data-list mt-2" style="display:none;"></div>
         </section>
     </main>
+
+    <section id="about" class="page-info section-hidden"><div class="glass-card"><h2><i class="ph ph-info"></i> About NoxaPrompt</h2><p>NoxaPrompt is a focused AI prompt studio that turns a simple idea into a structured visual prompt. Choose an image model, visual direction, lighting and prompt length, then save useful results in your local Vault.</p><p class="muted-copy">NoxaPrompt creates text prompts. Image generation is performed separately in the AI model or service you choose.</p></div></section>
+    <section id="contact" class="page-info section-hidden"><div class="glass-card"><h2><i class="ph ph-envelope-simple"></i> Contact</h2><p>Found a bug or have an idea to improve NoxaPrompt? Send feedback through the project repository.</p><a class="glow-btn primary-btn btn-anim contact-link" href="https://github.com/umsound30/noxaprompt/issues" target="_blank" rel="noopener noreferrer"><i class="ph ph-github-logo"></i> Contact / Report an issue</a></div></section>
+    <footer class="site-footer"><div class="footer-brand"><strong><i class="ph-fill ph-magic-wand"></i> NoxaPrompt</strong><span>Thoughtful prompts. Better creative direction.</span></div><div class="footer-links"><a href="#about">About</a><a href="#contact">Contact</a><a href="https://github.com/umsound30/noxaprompt" target="_blank" rel="noopener noreferrer">GitHub</a></div><p>© <span id="footer-year">2026</span> NoxaPrompt. Built for creators.</p></footer>
 
     <script src="script.js"></script>
 </body>
