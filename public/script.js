@@ -55,6 +55,10 @@ let favorites = readStoredArray('noxaFavorites', 'novaFavorites');
 let currentPrompt = "";
 let isGenerating = false;
 
+// Render-hosted API used by the Vercel frontend.
+const API_BASE_URL = "https://noxaprompt-api-v2.onrender.com";
+const DEFAULT_NEGATIVE_PROMPT = document.getElementById('negative-prompt')?.textContent?.trim() || "";
+
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
     initTypewriter();
@@ -238,70 +242,90 @@ randomBtn.addEventListener('click', () => {
     startGenerationProcess(baseSubjectInput.value);
 });
 
-function startGenerationProcess(subject) {
+async function startGenerationProcess(subject) {
+    if (isGenerating) return;
     isGenerating = true;
     currentPrompt = "";
     finalPromptBox.textContent = "";
     
-    // Reset heart icon
+    // Reset favorite state for the new result.
     const favIcon = document.querySelector('#fav-btn i');
-    favIcon.className = 'ph ph-heart';
-    favIcon.parentElement.classList.remove('pop-anim');
+    if (favIcon) {
+        favIcon.className = 'ph ph-heart';
+        favIcon.parentElement?.classList.remove('pop-anim');
+    }
 
-    // Show AI thinking
     aiThinkingBox.classList.remove('hidden');
-    
-    setTimeout(() => {
+    generateBtn.disabled = true;
+    randomBtn.disabled = true;
+    const originalGenerateLabel = generateBtn.innerHTML;
+    generateBtn.innerHTML = '<i class="ph ph-spinner-gap spin-anim"></i> Generating...';
+
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 90000);
+        let response;
+        try {
+            response = await fetch(`${API_BASE_URL}/api/generate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    subject,
+                    mode: genModeSelect.value,
+                    style: artStyleSelect.value,
+                    lighting: lightingSelect.value,
+                    quality: qualitySelect.value,
+                    complexity: Number(complexitySlider.value),
+                    enhance: enhanceToggle.checked
+                }),
+                signal: controller.signal
+            });
+        } finally {
+            clearTimeout(timeoutId);
+        }
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success || !result.prompt) {
+            throw new Error(result.error || `Generation failed (HTTP ${response.status}).`);
+        }
+
+        currentPrompt = result.prompt;
+        const negativePrompt = document.getElementById('negative-prompt');
+        if (negativePrompt && result.negativePrompt) {
+            negativePrompt.textContent = result.negativePrompt;
+        }
+        if (enhanceToggle.checked && result.enhanced === false) {
+            showToast("AI enhancement is temporarily unavailable. Generated a standard prompt instead.", true);
+        }
+        renderGeneratedPrompt(currentPrompt);
+    } catch (error) {
+        const message = error.name === 'AbortError'
+            ? "The server took too long to respond. Please try again."
+            : (error.message || "Could not connect to the NoxaPrompt server.");
+        finalPromptBox.textContent = "Generation failed. Please try again.";
+        showToast(message, true);
+    } finally {
         aiThinkingBox.classList.add('hidden');
-        buildFinalPrompt(subject);
         isGenerating = false;
-    }, 1200); // Simulated delay
+        generateBtn.disabled = false;
+        randomBtn.disabled = false;
+        generateBtn.innerHTML = originalGenerateLabel;
+    }
 }
 
-function buildFinalPrompt(subject) {
-    const mode = genModeSelect.value;
-    const style = artStyleSelect.value;
-    const light = lightingSelect.value;
-    const qual = qualitySelect.value;
-    const comp = parseInt(complexitySlider.value);
-    const enhance = enhanceToggle.checked;
-
-    let parts = [];
-    
-    if (enhance) parts.push("Masterpiece, award-winning concept art,");
-    
-    parts.push(subject);
-    
-    if (mode === 'character') parts.push("character design sheet, full body pose, white background");
-    else if (mode === 'wallpaper') parts.push("cinematic desktop wallpaper, ultra-wide angle");
-    else if (mode === 'minecraft') parts.push("Minecraft voxel style build, blocky aesthetics");
-    else if (mode === 'pokemon') parts.push("Ken Sugimori pokemon art style, white background, creature design");
-
-    if (comp >= 1) parts.push(`rendered in ${style} style`);
-    if (comp >= 2) parts.push(`illuminated by ${light}`);
-    if (comp >= 3) {
-        const actionDetails = ["dynamic composition", "ethereal atmosphere", "hyper-detailed textures", "volumetric fog"];
-        parts.push(actionDetails[Math.floor(Math.random() * actionDetails.length)]);
-        parts.push("trending on ArtStation");
-    }
-    
-    parts.push(qual);
-
-    currentPrompt = parts.join(", ");
-    
-    // Typewriter effect for output
+function renderGeneratedPrompt(prompt) {
     finalPromptBox.classList.add('typewriter-generated');
+    finalPromptBox.textContent = "";
     let i = 0;
-    finalPromptBox.innerHTML = "";
-    
+
     function typeOutput() {
-        if (i < currentPrompt.length) {
-            finalPromptBox.textContent += currentPrompt.charAt(i);
+        if (i < prompt.length) {
+            finalPromptBox.textContent += prompt.charAt(i);
             i++;
-            setTimeout(typeOutput, 15);
+            setTimeout(typeOutput, 12);
         } else {
             finalPromptBox.classList.remove('typewriter-generated');
-            addToVault(currentPrompt, 'history');
+            addToVault(prompt, 'history');
         }
     }
     typeOutput();
