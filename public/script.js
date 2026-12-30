@@ -103,6 +103,14 @@ if (mobileMenuToggle) {
     });
 }
 
+document.querySelectorAll('[data-page-link]').forEach(link => {
+    link.addEventListener('click', event => {
+        event.preventDefault();
+        document.querySelector('.nav-links a[href="' + link.getAttribute('href') + '"]')?.click();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+});
+
 navLinks.forEach(link => {
     link.addEventListener('click', (e) => {
         e.preventDefault();
