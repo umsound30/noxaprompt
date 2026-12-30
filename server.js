@@ -31,7 +31,8 @@ app.use(express.json({ limit: '20kb' }));
 async function generatePromptData(params) {
     const { 
         subject, 
-        mode = 'standard', 
+        mode = 'standard',
+        model = 'universal', 
         style = 'Photorealistic', 
         lighting = 'Cinematic Lighting', 
         quality = '8k, masterpiece, highly detailed', 
@@ -77,16 +78,34 @@ async function generatePromptData(params) {
     if (mode === 'character') parts.push("character design sheet, full body pose, white background");
     else if (mode === 'wallpaper') parts.push("cinematic desktop wallpaper, ultra-wide angle");
     else if (mode === 'minecraft') parts.push("Minecraft voxel style build, blocky aesthetics");
-    else if (mode === 'pokemon') parts.push("Ken Sugimori pokemon art style, white background, creature design");
+    else if (mode === 'pokemon') parts.push("original creature concept, white background, creature design");
+    else if (mode === 'product') parts.push("premium product photography, controlled reflections, clean commercial composition");
+    else if (mode === 'architecture') parts.push("architectural visualization, considered materials, precise perspective");
+    else if (mode === 'logo') parts.push("distinctive brand identity, clean vector-like forms, scalable logo composition");
+    else if (mode === 'portrait') parts.push("expressive portrait photography, natural facial detail, considered framing");
+    else if (mode === 'landscape') parts.push("environmental landscape, atmospheric depth, expansive composition");
+    else if (mode === 'food') parts.push("editorial food photography, appetizing styling, controlled highlights");
+    else if (mode === 'game-art') parts.push("game concept art, production-ready visual direction, readable silhouette");
 
-    if (complexity >= 1) parts.push(`rendered in ${style} style`);
-    if (complexity >= 2) parts.push(`illuminated by ${lighting}`);
-    if (complexity >= 3) {
-        const actionDetails = ["dynamic composition", "ethereal atmosphere", "hyper-detailed textures", "volumetric fog"];
-        parts.push(actionDetails[Math.floor(Math.random() * actionDetails.length)]);
-        parts.push("trending on ArtStation");
-    }
-    
+    const detailLevel = Math.max(1, Math.min(8, Number(complexity) || 4));
+    const modelGuidance = {
+        midjourney: "strong art direction, clear subject hierarchy, intentional composition, coherent visual style",
+        flux: "natural descriptive language, precise subject attributes, coherent scene relationships, realistic material detail",
+        "stable-diffusion": "well-structured visual attributes, clear subject descriptors, distinct foreground and background details",
+        "dall-e": "clear natural-language visual instructions, unambiguous scene layout, consistent details",
+        ideogram: "intentional typography placement, legible text treatment when text is requested, balanced graphic layout",
+        "adobe-firefly": "polished art direction, refined materials, clean commercial visual finish",
+        leonardo: "high-impact concept art, detailed environments, readable silhouettes, polished game-art finish",
+        playground: "balanced graphic composition, clear shapes, cohesive color palette"
+    };
+    if (detailLevel >= 2) parts.push(`rendered in ${style} style`);
+    if (detailLevel >= 3) parts.push(`illuminated by ${lighting}`);
+    if (detailLevel >= 4) parts.push("intentional focal point, balanced composition, cohesive color palette");
+    if (detailLevel >= 5) parts.push("rich material definition, nuanced textures, atmospheric depth");
+    if (detailLevel >= 6) parts.push("foreground and background separation, refined perspective, subtle environmental details");
+    if (detailLevel >= 7) parts.push("professional art direction, intricate but controlled details, polished visual storytelling");
+    if (detailLevel >= 8) parts.push("highly considered framing, nuanced light interaction, precise visual hierarchy, exceptional finishing detail");
+    if (modelGuidance[model]) parts.push(modelGuidance[model]);
     parts.push(quality);
 
     const finalPrompt = parts.join(", ");
