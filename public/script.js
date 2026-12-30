@@ -68,6 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initParticles();
     updateVaultUI();
     setupCursor();
+    initCustomDropdowns();
     setupModelPresets();
     const year = document.getElementById('footer-year');
     if (year) year.textContent = new Date().getFullYear();
@@ -252,6 +253,7 @@ randomBtn.addEventListener('click', () => {
     // Randomize selects
     [artStyleSelect, lightingSelect, qualitySelect].forEach(select => {
         select.selectedIndex = Math.floor(Math.random() * select.options.length);
+        refreshCustomDropdown(select);
     });
     
     startGenerationProcess(baseSubjectInput.value);
@@ -567,7 +569,7 @@ function setupModelPresets() {
     document.querySelectorAll('.model-btn[data-model]').forEach(button => {
         button.addEventListener('click', () => {
             const model = button.dataset.model;
-            if (aiModelSelect) aiModelSelect.value = model;
+            if (aiModelSelect) { aiModelSelect.value = model; refreshCustomDropdown(aiModelSelect); }
             document.querySelectorAll('.model-btn').forEach(item => item.classList.toggle('is-selected', item === button));
             document.querySelector('a[href="#generator"]')?.click();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -577,4 +579,72 @@ function setupModelPresets() {
     aiModelSelect?.addEventListener('change', () => {
         document.querySelectorAll('.model-btn').forEach(item => item.classList.toggle('is-selected', item.dataset.model === aiModelSelect.value));
     });
+}
+
+
+// --- Custom dropdown UI ---
+function initCustomDropdowns() {
+    document.querySelectorAll('select.animated-select').forEach(select => {
+        if (select.dataset.customized === 'true') return;
+        select.dataset.customized = 'true';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'custom-select-wrap';
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'custom-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        const menu = document.createElement('div');
+        menu.className = 'custom-select-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.hidden = true;
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.append(trigger, menu, select);
+        select.classList.add('native-select-source');
+        select.setAttribute('aria-hidden', 'true');
+        select.tabIndex = -1;
+
+        const close = () => {
+            menu.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+            wrapper.classList.remove('is-open');
+        };
+        const render = () => {
+            trigger.textContent = select.options[select.selectedIndex]?.textContent || 'Choose an option';
+            menu.replaceChildren();
+            Array.from(select.options).forEach((option, index) => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'custom-select-option';
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', String(index === select.selectedIndex));
+                item.textContent = option.textContent;
+                item.addEventListener('click', () => {
+                    select.selectedIndex = index;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    render();
+                    close();
+                    trigger.focus();
+                });
+                menu.appendChild(item);
+            });
+        };
+        trigger.addEventListener('click', () => {
+            const open = menu.hidden;
+            document.querySelectorAll('.custom-select-menu').forEach(other => { other.hidden = true; });
+            document.querySelectorAll('.custom-select-trigger').forEach(other => other.setAttribute('aria-expanded', 'false'));
+            menu.hidden = !open;
+            trigger.setAttribute('aria-expanded', String(open));
+            wrapper.classList.toggle('is-open', open);
+        });
+        document.addEventListener('click', event => {
+            if (!wrapper.contains(event.target)) close();
+        });
+        select.addEventListener('change', render);
+        render();
+        select._refreshCustomDropdown = render;
+    });
+}
+function refreshCustomDropdown(select) {
+    select?._refreshCustomDropdown?.();
 }
