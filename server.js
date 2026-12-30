@@ -25,7 +25,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // Parse JSON request bodies
-app.use(express.json());
+app.use(express.json({ limit: '20kb' }));
 
 // Main Prompt Generation Logic
 async function generatePromptData(params) {
@@ -41,9 +41,15 @@ async function generatePromptData(params) {
 
     let parts = [];
     
-    if (!subject) {
-        return { error: "Subject is required" };
+    if (typeof subject !== 'string' || !subject.trim()) {
+        return { error: "A valid subject is required" };
     }
+    if (subject.length > 2000) {
+        return { error: "Subject must be 2,000 characters or fewer" };
+    }
+
+    const safeSubject = subject.trim();
+    let enhanced = false;
 
     if (enhance) {
         try {
@@ -52,15 +58,20 @@ async function generatePromptData(params) {
             const res = await fetch(`https://text.pollinations.ai/${fullMsg}`);
             if (res.ok) {
                 let enhancedText = await res.text();
-                parts.push(enhancedText.trim());
+                if (enhancedText && enhancedText.trim()) {
+                    parts.push(enhancedText.trim());
+                    enhanced = true;
+                } else {
+                    parts.push(safeSubject);
+                }
             } else {
-                parts.push("Masterpiece, award-winning concept art, " + subject);
+                parts.push("Masterpiece, award-winning concept art, " + safeSubject);
             }
         } catch (e) {
             parts.push("Masterpiece, award-winning concept art, " + subject);
         }
     } else {
-        parts.push(subject);
+        parts.push(safeSubject);
     }
     
     if (mode === 'character') parts.push("character design sheet, full body pose, white background");
@@ -84,6 +95,7 @@ async function generatePromptData(params) {
 
     return {
         success: true,
+        enhanced,
         prompt: finalPrompt,
         negativePrompt: negativePrompt
     };
@@ -92,13 +104,14 @@ async function generatePromptData(params) {
 // API Endpoint for generating prompts
 app.post('/api/generate', async (req, res) => {
     try {
-        const result = await generatePromptData(req.body);
+        const result = await generatePromptData(req.body || {});
         if (result.error) {
             return res.status(400).json(result);
         }
         res.json(result);
     } catch (error) {
-        res.status(500).json({ success: false, error: "Internal Server Error" });
+        console.error('Prompt generation failed:', error.message);
+        res.status(500).json({ success: false, error: "Prompt generation failed. Please try again." });
     }
 });
 
