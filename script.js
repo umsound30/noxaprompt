@@ -28,17 +28,30 @@ const sections = {
 };
 
 // State Variables
-function readStoredArray(key) {
+function readStoredArray(key, legacyKey) {
     try {
-        const value = JSON.parse(localStorage.getItem(key) || '[]');
+        let stored = localStorage.getItem(key);
+        if (stored === null && legacyKey) {
+            stored = localStorage.getItem(legacyKey);
+            if (stored !== null) localStorage.setItem(key, stored);
+        }
+        const value = JSON.parse(stored || '[]');
         return Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
     } catch {
         return [];
     }
 }
 
-let history = readStoredArray('novaHistory');
-let favorites = readStoredArray('novaFavorites');
+function saveStoredArray(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+        showToast("Could not save locally. Check browser storage settings.", true);
+    }
+}
+
+let history = readStoredArray('noxaHistory', 'novaHistory');
+let favorites = readStoredArray('noxaFavorites', 'novaFavorites');
 let currentPrompt = "";
 let isGenerating = false;
 
@@ -53,6 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // --- Custom Cursor Trail ---
 function setupCursor() {
     const cursorOutline = document.querySelector('.cursor-outline');
+    if (!cursorOutline || !cursorOutline.animate) return;
 
     window.addEventListener('mousemove', (e) => {
         // Outline animation using transform for better performance
@@ -71,6 +85,7 @@ function setupCursor() {
 if (mobileMenuToggle) {
     mobileMenuToggle.addEventListener('click', () => {
         const nav = document.querySelector('.nav-links');
+        if (!nav) return;
         const isOpen = nav.classList.toggle('is-open');
         mobileMenuToggle.setAttribute('aria-expanded', String(isOpen));
         mobileMenuToggle.innerHTML = isOpen ? '<i class="ph ph-x"></i>' : '<i class="ph ph-list"></i>';
@@ -97,8 +112,10 @@ navLinks.forEach(link => {
             sec.classList.add('section-hidden');
         });
         
-        sections[targetId].classList.remove('section-hidden');
-        sections[targetId].classList.add('section-active');
+        if (sections[targetId]) {
+            sections[targetId].classList.remove('section-hidden');
+            sections[targetId].classList.add('section-active');
+        }
     });
 });
 
@@ -373,12 +390,12 @@ function addToVault(prompt, type) {
         if (history[0] !== prompt) {
             history.unshift(prompt);
             if (history.length > 20) history.pop();
-            localStorage.setItem('novaHistory', JSON.stringify(history));
+            saveStoredArray('noxaHistory', history);
         }
     } else if (type === 'favs') {
         if (!favorites.includes(prompt)) {
             favorites.unshift(prompt);
-            localStorage.setItem('novaFavorites', JSON.stringify(favorites));
+            saveStoredArray('noxaFavorites', favorites);
         }
     }
     updateVaultUI();
@@ -387,7 +404,7 @@ function addToVault(prompt, type) {
 function removeFromVault(prompt, type) {
     if (type === 'favs') {
         favorites = favorites.filter(p => p !== prompt);
-        localStorage.setItem('novaFavorites', JSON.stringify(favorites));
+        saveStoredArray('noxaFavorites', favorites);
     }
     updateVaultUI();
 }

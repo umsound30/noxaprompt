@@ -1,7 +1,7 @@
 {
-  "name": "ai-prompt-generator-files",
+  "name": "noxaprompt",
   "version": "1.0.0",
-  "description": "",
+  "description": "NoxaPrompt AI art prompt builder API",
   "main": "script.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",

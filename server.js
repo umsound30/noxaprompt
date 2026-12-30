@@ -4,9 +4,9 @@ const cors = require('cors');
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 
-// Configure CORS to authorize lumivisionai.netlify.app and local testing
+// Configure CORS for the NoxaPrompt frontend and local development.
 const allowedOrigins = new Set([
-    'https://lumivisionai.netlify.app',
+    'https://noxaprompt.vercel.app',
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     ...(process.env.ALLOWED_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean)
@@ -104,9 +104,9 @@ app.post('/api/generate', async (req, res) => {
 
 // Basic route to check if server is running
 app.get('/', (req, res) => {
-    res.json({ message: "NovaPrompt API is running!" });
+    res.json({ message: "NoxaPrompt API is running!" });
 });
 
 app.listen(port, () => {
-    console.log(`NovaPrompt API listening on port ${port}`);
+    console.log(`NoxaPrompt API listening on port ${port}`);
 });
