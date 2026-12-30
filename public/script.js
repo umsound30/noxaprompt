@@ -4,6 +4,7 @@ const genModeSelect = document.getElementById('gen-mode');
 const artStyleSelect = document.getElementById('art-style');
 const lightingSelect = document.getElementById('lighting');
 const qualitySelect = document.getElementById('quality');
+const aiModelSelect = document.getElementById('ai-model');
 const complexitySlider = document.getElementById('complexity');
 const complexityVal = document.getElementById('complexity-val');
 const enhanceToggle = document.getElementById('enhance-prompt');
@@ -24,7 +25,9 @@ const sections = {
     '#generator': document.getElementById('generator'),
     '#advanced': document.getElementById('advanced'),
     '#battle': document.getElementById('battle'),
-    '#history': document.getElementById('history')
+    '#history': document.getElementById('history'),
+    '#about': document.getElementById('about'),
+    '#contact': document.getElementById('contact')
 };
 
 // State Variables
@@ -65,6 +68,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initParticles();
     updateVaultUI();
     setupCursor();
+    setupModelPresets();
+    const year = document.getElementById('footer-year');
+    if (year) year.textContent = new Date().getFullYear();
+    syncFavoriteButton();
 });
 
 // --- Custom Cursor Trail ---
@@ -207,7 +214,7 @@ function initParticles() {
 
 // --- Generator Logic ---
 complexitySlider.addEventListener('input', (e) => {
-    const vals = ["Short & Punchy", "Medium Detail", "Highly Descriptive"];
+    const vals = ["Micro", "Very Short", "Short", "Balanced", "Detailed", "Very Detailed", "Extensive", "Maximum Detail"];
     complexityVal.innerText = vals[e.target.value - 1];
 });
 
@@ -249,11 +256,7 @@ async function startGenerationProcess(subject) {
     finalPromptBox.textContent = "";
     
     // Reset favorite state for the new result.
-    const favIcon = document.querySelector('#fav-btn i');
-    if (favIcon) {
-        favIcon.className = 'ph ph-heart';
-        favIcon.parentElement?.classList.remove('pop-anim');
-    }
+    syncFavoriteButton();
 
     aiThinkingBox.classList.remove('hidden');
     generateBtn.disabled = true;
@@ -271,6 +274,7 @@ async function startGenerationProcess(subject) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     subject,
+                    model: aiModelSelect?.value || 'universal',
                     mode: genModeSelect.value,
                     style: artStyleSelect.value,
                     lighting: lightingSelect.value,
@@ -375,15 +379,15 @@ document.getElementById('fav-btn').addEventListener('click', (e) => {
     const btn = e.currentTarget;
     const icon = btn.querySelector('i');
     
-    if (icon.classList.contains('ph-heart')) {
+    if (!favorites.includes(currentPrompt)) {
         // Save
-        icon.className = 'ph-fill ph-heart';
+        syncFavoriteButton();
         btn.classList.add('pop-anim');
         addToVault(currentPrompt, 'favs');
         showToast("Saved to Favorites!");
     } else {
         // Remove
-        icon.className = 'ph ph-heart';
+        syncFavoriteButton();
         btn.classList.remove('pop-anim');
         removeFromVault(currentPrompt, 'favs');
         showToast("Removed from Favorites.");
@@ -431,6 +435,17 @@ function removeFromVault(prompt, type) {
         saveStoredArray('noxaFavorites', favorites);
     }
     updateVaultUI();
+    syncFavoriteButton();
+}
+
+function syncFavoriteButton() {
+    const btn = document.getElementById('fav-btn');
+    const icon = btn?.querySelector('i');
+    const saved = Boolean(currentPrompt && favorites.includes(currentPrompt));
+    if (icon) icon.className = saved ? 'ph-fill ph-heart' : 'ph ph-heart';
+    btn?.classList.toggle('is-favorite', saved);
+    btn?.classList.toggle('pop-anim', saved);
+    btn?.setAttribute('aria-pressed', String(saved));
 }
 
 function updateVaultUI() {
@@ -467,6 +482,7 @@ function updateVaultUI() {
 
     renderList(document.getElementById('history-list'), history, 'No history yet.');
     renderList(document.getElementById('fav-list'), favorites, 'No favorites yet.');
+    syncFavoriteButton();
 }
 function quickCopyVault(btn, text) {
     copyToClipboard(text, btn.querySelector('i'));
@@ -532,8 +548,25 @@ window.voteBattle = function(winner) {
     document.getElementById(cardId).classList.add('winner');
     
     // Confetti
-    confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
+    if (typeof confetti === 'function') confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
     
     showToast(`Voted for Variation ${winner}! Saved to history.`);
     addToVault(text, 'history');
 };
+
+// --- AI model presets ---
+function setupModelPresets() {
+    document.querySelectorAll('.model-btn[data-model]').forEach(button => {
+        button.addEventListener('click', () => {
+            const model = button.dataset.model;
+            if (aiModelSelect) aiModelSelect.value = model;
+            document.querySelectorAll('.model-btn').forEach(item => item.classList.toggle('is-selected', item === button));
+            document.querySelector('a[href="#generator"]')?.click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast((button.querySelector('span')?.textContent || 'AI model') + ' preset selected.');
+        });
+    });
+    aiModelSelect?.addEventListener('change', () => {
+        document.querySelectorAll('.model-btn').forEach(item => item.classList.toggle('is-selected', item.dataset.model === aiModelSelect.value));
+    });
+}
