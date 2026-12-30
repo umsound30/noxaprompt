@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaPrompt AI Studio</title>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Animated Background & Particles -->
+    <div class="animated-bg"></div>
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Cursor Trail -->
+    <div class="cursor-outline"></div>
+
+    <!-- Notification Toast -->
+    <div id="toast-container" class="toast">
+        <i class="ph-fill ph-check-circle" id="toast-icon"></i>
+        <span id="toast-msg">Success!</span>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="glass-nav nav-fade-in">
+        <h1 class="logo glow-text"><i class="ph-fill ph-magic-wand"></i> NovaPrompt</h1>
+        <button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false"><i class="ph ph-list"></i></button>
+        <div class="nav-links">
+            <a href="#generator" class="active">Generator</a>
+            <a href="#advanced">Advanced Tools</a>
+            <a href="#battle">Prompt Battle</a>
+            <a href="#history">Vault</a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero page-load-anim">
+            <h2 id="typewriter-hero"></h2>
+            <p>Craft the perfect prompts for Midjourney, Flux, and Stable Diffusion.</p>
+        </section>
+
+        <!-- Main Generator -->
+        <section id="generator" class="glass-card scale-in section-active">
+            <div class="input-group slide-up-anim" style="animation-delay: 0.1s;">
+                <label>Base Subject / Idea</label>
+                <input type="text" id="base-subject" placeholder="e.g., A black M-series car drifting in the rain..." class="animated-input">
+            </div>
+
+            <div class="controls-grid slide-up-anim" style="animation-delay: 0.2s;">
+                <div class="input-group">
+                    <label>Generator Mode</label>
+                    <select id="gen-mode" class="animated-select">
+                        <option value="standard">Standard</option>
+                        <option value="character">Character Design</option>
+                        <option value="wallpaper">Cinematic Wallpaper</option>
+                        <option value="minecraft">Minecraft Build</option>
+                        <option value="pokemon">Creature / Fakemon</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Art Style</label>
+                    <select id="art-style" class="animated-select">
+                        <option value="Photorealistic">Realistic / Photographic</option>
+                        <option value="Cinematic">Cinematic</option>
+                        <option value="Cyberpunk">Cyberpunk / Neon</option>
+                        <option value="Anime">Anime / Manga</option>
+                        <option value="3D Render">3D Render (Octane/Unreal)</option>
+                        <option value="Pixel Art">Pixel Art</option>
+                        <option value="Dark Fantasy">Dark Fantasy</option>
+                        <option value="Origami">Origami Paper Art</option>
+                        <option value="Vaporwave">Vaporwave</option>
+                        <option value="Steampunk">Steampunk</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Lighting</label>
+                    <select id="lighting" class="animated-select">
+                        <option value="Cinematic Lighting">Cinematic Lighting</option>
+                        <option value="Neon Glow">Neon / Synthwave</option>
+                        <option value="Golden Hour">Sunset / Golden Hour</option>
+                        <option value="Studio Lighting">Studio Setup</option>
+                        <option value="Bioluminescence">Bioluminescence</option>
+                        <option value="Volumetric Rays">Volumetric God Rays</option>
+                        <option value="Harsh Shadows">Harsh Shadows / Chiaroscuro</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Quality</label>
+                    <select id="quality" class="animated-select">
+                        <option value="8k, masterpiece, highly detailed">8K Masterpiece</option>
+                        <option value="4k, ultra detailed">4K Ultra Detailed</option>
+                        <option value="1080p, detailed">Standard 1080p</option>
+                        <option value="Unreal Engine 5 render, ray tracing">UE5 Ray Traced</option>
+                        <option value="Octane render, insanely detailed">Octane Render</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="slider-group slide-up-anim" style="animation-delay: 0.3s;">
+                <label>Prompt Length / Complexity: <span id="complexity-val">Medium</span></label>
+                <input type="range" id="complexity" min="1" max="3" value="2" class="custom-slider">
+            </div>
+
+            <div class="toggles slide-up-anim" style="animation-delay: 0.4s;">
+                <label class="toggle">
+                    <input type="checkbox" id="enhance-prompt">
+                    <span class="slider round"></span>
+                    <span class="toggle-text">AI Enhancer ("Make my prompt better")</span>
+                </label>
+            </div>
+
+            <div class="button-group slide-up-anim" style="animation-delay: 0.5s;">
+                <button id="generate-btn" class="glow-btn primary-btn btn-anim"><i class="ph ph-sparkle"></i> Generate Prompt</button>
+                <button id="random-btn" class="glow-btn secondary-btn btn-anim"><i class="ph ph-dice-three"></i> Random Idea</button>
+            </div>
+
+            <div class="output-area slide-up-anim" style="animation-delay: 0.6s;">
+                <div class="output-header">
+                    <h3>Generated Prompt</h3>
+                    <div class="output-actions">
+                        <button id="fav-btn" class="icon-btn tooltip" data-tip="Save to Favorites"><i class="ph ph-heart"></i></button>
+                        <button id="copy-btn" class="icon-btn tooltip" data-tip="Copy"><i class="ph ph-copy"></i></button>
+                    </div>
+                </div>
+                <div class="prompt-box" id="final-prompt-container">
+                    <div id="ai-thinking" class="hidden"><i class="ph ph-spinner-gap spin-anim"></i> AI is thinking...</div>
+                    <div id="final-prompt">Waiting for input...</div>
+                </div>
+                
+                <div class="negative-prompt-area mt-4">
+                    <div class="output-header">
+                        <h4>Negative Prompt <span class="badge">Stable Diffusion / Flux</span></h4>
+                        <button id="copy-neg-btn" class="icon-btn tooltip" data-tip="Copy Negative"><i class="ph ph-copy"></i></button>
+                    </div>
+                    <div class="prompt-box small-text" id="negative-prompt">ugly, duplicate, morbid, mutilated, extra fingers, mutated hands, poorly drawn hands, poorly drawn face, mutation, deformed, blurry, bad anatomy, bad proportions, extra limbs, cloned face, disfigured, gross proportions...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Advanced Tools -->
+        <section id="advanced" class="glass-card section-hidden">
+            <h2><i class="ph ph-wrench"></i> Advanced Generators</h2>
+            <div class="tools-grid">
+                <button class="tool-btn btn-anim" onclick="quickGen('Name')"><i class="ph ph-user-circle"></i> AI Name Gen</button>
+                <button class="tool-btn btn-anim" onclick="quickGen('Character')"><i class="ph ph-user-focus"></i> Character Gen</button>
+                <button class="tool-btn btn-anim" onclick="quickGen('Wallpaper')"><i class="ph ph-desktop"></i> Wallpaper Gen</button>
+                <button class="tool-btn btn-anim" onclick="quickGen('Minecraft')"><i class="ph ph-cube"></i> Minecraft Build</button>
+                <button class="tool-btn btn-anim" onclick="quickGen('Pokemon')"><i class="ph ph-cat"></i> Creature Gen</button>
+            </div>
+        </section>
+
+        <!-- Prompt Battle -->
+        <section id="battle" class="glass-card section-hidden">
+            <h2>⚔️ Prompt Battle</h2>
+            <p>Generate two variations of an idea and vote for the best one to save to your Vault.</p>
+            <button id="battle-btn" class="glow-btn battle-btn btn-anim mt-2"><i class="ph ph-swords"></i> Initiate Battle</button>
+            <div class="battle-arena mt-4">
+                <div class="battle-card" id="card-a">
+                    <h4>Variation A</h4>
+                    <p id="prompt-a" class="battle-text prompt-text">...</p>
+                    <button class="vote-btn glow-btn primary-btn btn-anim mt-2" onclick="voteBattle('A')">Vote A</button>
+                </div>
+                <div class="battle-card" id="card-b">
+                    <h4>Variation B</h4>
+                    <p id="prompt-b" class="battle-text prompt-text">...</p>
+                    <button class="vote-btn glow-btn secondary-btn btn-anim mt-2" onclick="voteBattle('B')">Vote B</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- The Vault (History & Favorites) -->
+        <section id="history" class="glass-card section-hidden">
+            <h2><i class="ph ph-vault"></i> The Vault</h2>
+            <div class="vault-tabs">
+                <button class="tab-btn active" id="tab-history" onclick="switchTab('history')">Recent History</button>
+                <button class="tab-btn" id="tab-favs" onclick="switchTab('favs')">Saved Favorites</button>
+            </div>
+            <div id="history-list" class="data-list mt-2"></div>
+            <div id="fav-list" class="data-list mt-2" style="display:none;"></div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
