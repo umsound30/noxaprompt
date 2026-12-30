@@ -55,7 +55,7 @@ async function generatePromptData(params) {
         try {
             const systemMsg = "You are an AI art prompt engineer. Expand this rough idea into a vivid, detailed image generation prompt. Add lighting, mood, style, camera angle, color palette. Keep it under 100 words. Return ONLY the enhanced prompt, nothing else.";
             const fullMsg = encodeURIComponent(`${systemMsg}\n\nPrompt: ${subject}`);
-            const res = await fetch(`https://text.pollinations.ai/${fullMsg}`);
+            const res = await fetch(`https://text.pollinations.ai/${fullMsg}`, { signal: AbortSignal.timeout(20000) });
             if (res.ok) {
                 let enhancedText = await res.text();
                 if (enhancedText && enhancedText.trim()) {
@@ -68,7 +68,7 @@ async function generatePromptData(params) {
                 parts.push("Masterpiece, award-winning concept art, " + safeSubject);
             }
         } catch (e) {
-            parts.push("Masterpiece, award-winning concept art, " + subject);
+            parts.push("Masterpiece, award-winning concept art, " + safeSubject);
         }
     } else {
         parts.push(safeSubject);
